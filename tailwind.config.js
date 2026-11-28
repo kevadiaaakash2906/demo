@@ -16,6 +16,20 @@ module.exports = {
       fontFamily: {
         sans: ['Roboto', 'system-ui', 'sans-serif'],
         mono: ['"Roboto Mono"', 'monospace']
+      },
+      keyframes: {
+        'fade-up': { from: { opacity: '0', transform: 'translateY(10px)' }, to: { opacity: '1', transform: 'none' } },
+        'fade-in': { from: { opacity: '0' }, to: { opacity: '1' } },
+        'slide-up': { from: { transform: 'translateY(100%)' }, to: { transform: 'none' } },
+        'slide-right': { from: { transform: 'translateX(100%)' }, to: { transform: 'none' } },
+        pop: { '0%': { transform: 'scale(.5)', opacity: '0' }, '70%': { transform: 'scale(1.1)' }, '100%': { transform: 'scale(1)', opacity: '1' } }
+      },
+      animation: {
+        'fade-up': 'fade-up .35s ease-out backwards',
+        'fade-in': 'fade-in .2s ease-out backwards',
+        'slide-up': 'slide-up .3s cubic-bezier(.2,.8,.2,1) backwards',
+        'slide-right': 'slide-right .3s cubic-bezier(.2,.8,.2,1) backwards',
+        pop: 'pop .35s ease-out backwards'
       }
     }
   },

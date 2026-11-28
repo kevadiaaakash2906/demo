@@ -4,7 +4,7 @@ import Pagination from './Pagination';
 import { APP_CONFIG } from '@/lib/keys';
 
 // One reusable table: columns = [{ key, label, num, render(row) }]
-export default function DataTable({ rows, columns, loading, emptyText, resetKey }) {
+export default function DataTable({ rows, columns, loading, emptyText, resetKey, onRowClick }) {
   const [page, setPage] = useState(1);
   const size = APP_CONFIG.pageSize;
   const pageCount = Math.max(1, Math.ceil(rows.length / size));
@@ -46,7 +46,7 @@ export default function DataTable({ rows, columns, loading, emptyText, resetKey 
             )}
             {!loading &&
               pageRows.map((r) => (
-                <tr key={r._id} className="hover:bg-surface-1">
+                <tr key={r._id} onClick={() => onRowClick && onRowClick(r)} className={`hover:bg-surface-1 ${onRowClick ? 'cursor-pointer' : ''}`}>
                   {columns.map((c) => (
                     <td key={c.key} className={`td ${c.num ? 'text-right tabular-nums' : ''}`}>
                       {c.render(r)}

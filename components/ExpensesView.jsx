@@ -16,7 +16,7 @@ export const filterExpenses = (rows, q, category = '') => {
   });
 };
 
-export default function ExpensesView({ rows, loading, q }) {
+export default function ExpensesView({ rows, loading, q, onEdit }) {
   const [category, setCategory] = useState('');
   const filtered = useMemo(() => filterExpenses(rows, q, category), [rows, q, category]);
   const columns = [
@@ -32,7 +32,7 @@ export default function ExpensesView({ rows, loading, q }) {
         <option value="">All Categories</option>
         {CATEGORIES.map((c) => <option key={c}>{c}</option>)}
       </select>
-      <DataTable rows={filtered} columns={columns} loading={loading} emptyText="No expenses found" resetKey={q + category} />
+      <DataTable rows={filtered} columns={columns} loading={loading} emptyText="No expenses found" resetKey={q + category} onRowClick={onEdit} />
     </div>
   );
 }

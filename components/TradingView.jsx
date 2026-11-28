@@ -13,7 +13,7 @@ export const filterTrading = (rows, q) => {
   return s ? rows.filter((r) => SEARCH.some((k) => String(r[k] || '').toLowerCase().includes(s))) : rows;
 };
 
-export default function TradingView({ rows, loading, q }) {
+export default function TradingView({ rows, loading, q, onEdit }) {
   const filtered = useMemo(() => filterTrading(rows, q), [rows, q]);
   const columns = [
     { key: 'sr', label: 'Sr.', num: true, render: (r) => r[TK.sr] },
@@ -35,5 +35,5 @@ export default function TradingView({ rows, loading, q }) {
       }
     }
   ];
-  return <DataTable rows={filtered} columns={columns} loading={loading} emptyText={q ? `No trades match “${q}”` : 'No trades found'} resetKey={q} />;
+  return <DataTable rows={filtered} columns={columns} loading={loading} emptyText={q ? `No trades match “${q}”` : 'No trades found'} resetKey={q} onRowClick={onEdit} />;
 }

@@ -7,7 +7,7 @@ const VIEWS = [
   { id: 'courier', label: 'Courier' }
 ];
 
-export default function Topbar({ view, onView, search, onSearch, count, onRefresh, onSignOut, who, goldRate }) {
+export default function Topbar({ view, onView, search, onSearch, count, onRefresh, onSignOut, who, goldRate, canEdit, onNew }) {
   return (
     <header className="sticky top-0 z-40 flex flex-wrap items-center justify-between gap-3 border-b border-line-soft bg-surface px-4 py-3">
       <div className="flex items-center gap-4">
@@ -46,6 +46,11 @@ export default function Topbar({ view, onView, search, onSearch, count, onRefres
         </div>
         <span className="text-xs text-muted">{count} results</span>
         <button className="btn btn-secondary" onClick={onRefresh} title="Refresh">↻</button>
+        {canEdit && (
+          <button className="btn" onClick={onNew}>
+            + {{ orders: 'Order', trading: 'Trade', expenses: 'Expense', courier: 'Courier' }[view]}
+          </button>
+        )}
         <button className="btn btn-secondary" onClick={onSignOut} title={`Signed in as ${who}`}>Sign out</button>
       </div>
     </header>

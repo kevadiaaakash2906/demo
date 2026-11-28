@@ -1,5 +1,5 @@
 'use client';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import DataTable from './DataTable';
 import StatusBadge from './StatusBadge';
 import Highlight from './Highlight';
@@ -8,8 +8,21 @@ import { fmtDate, fmtMoney, orderSubTotal, orderUsd, statusOf } from '@/lib/form
 
 export const ORDER_SEARCH_KEYS = [DK.customer, DK.style, DK.jewelryType, DK.diamondShape, DK.memoNo, DK.soldTo];
 
-export default function OrdersView({ rows, loading, q, goldRate }) {
+export default function OrdersView({ rows, loading, q, goldRate, onEdit, canEdit, onUpdateRate }) {
   const [status, setStatus] = useState('');
+  const [rateInput, setRateInput] = useState(String(goldRate));
+  const [updating, setUpdating] = useState(false);
+  useEffect(() => setRateInput(String(goldRate)), [goldRate]);
+
+  async function applyRate() {
+    const rate = parseFloat(rateInput);
+    if (!rate || rate <= 0 || rate === goldRate) return;
+    const unsold = rows.filter((r) => statusOf(r, DK.paymentStatus) === 'Not Sold').length;
+    if (!confirm(`Set gold rate to ₹${rate.toLocaleString('en-IN')}/g and re-price ${unsold} unsold order(s)?`)) return;
+    setUpdating(true);
+    await onUpdateRate(rate);
+    setUpdating(false);
+  }
   const [sort, setSort] = useState({ col: 'sr', desc: false });
 
   const filtered = useMemo(() => {
@@ -63,8 +76,17 @@ export default function OrdersView({ rows, loading, q, goldRate }) {
           <option>Paid</option>
         </select>
         {status && <button className="btn btn-secondary" onClick={() => setStatus('')}>Clear</button>}
+        {canEdit && (
+          <div className="ml-auto flex items-center gap-2">
+            <span className="text-sm text-muted">Gold rate ₹/g</span>
+            <input type="number" step="100" value={rateInput} onChange={(e) => setRateInput(e.target.value)} className="pill w-28" />
+            <button className="btn" onClick={applyRate} disabled={updating || parseFloat(rateInput) === goldRate}>
+              {updating ? 'Updating…' : 'Update'}
+            </button>
+          </div>
+        )}
       </div>
-      <DataTable rows={filtered} columns={columns} loading={loading} emptyText={q ? `No orders match “${q}”` : 'No orders found'} resetKey={q + status} />
+      <DataTable rows={filtered} columns={columns} loading={loading} emptyText={q ? `No orders match “${q}”` : 'No orders found'} resetKey={q + status} onRowClick={onEdit} />
     </div>
   );
 }

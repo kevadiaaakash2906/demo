@@ -14,3 +14,10 @@
   .th { @apply whitespace-nowrap border-b border-line bg-surface-1 px-3 py-2 text-xs font-medium uppercase tracking-wide text-muted; }
   .td { @apply border-b border-line-soft px-3 py-2 text-sm; }
 }
+
+@layer components {
+  .label { @apply mb-1 block text-xs font-medium text-muted; }
+  .input { @apply w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm outline-none focus:border-primary disabled:bg-surface-2; }
+  .chip { @apply inline-flex items-center gap-1 rounded-full bg-primary-soft px-3 py-1 text-xs text-primary-dark; }
+  .row-calc { @apply flex items-center justify-between py-1 text-sm; }
+}

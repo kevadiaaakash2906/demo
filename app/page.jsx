@@ -3,23 +3,32 @@ import { useCallback, useEffect, useState } from 'react';
 import { onAuthStateChanged, signOut } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { accountByEmail } from '@/lib/company';
-import { fetchOrders, fetchTrading, fetchExpenses, fetchCourier } from '@/lib/data';
+import {
+  fetchOrders, fetchTrading, fetchExpenses, fetchCourier, fetchGoldRateSetting, saveGoldRate
+} from '@/lib/data';
 import { APP_CONFIG, DK } from '@/lib/keys';
-import { statusOf } from '@/lib/format';
+import { goldPatch, statusOf } from '@/lib/format';
 import LoginScreen from '@/components/LoginScreen';
 import Topbar from '@/components/Topbar';
 import OrdersView, { filterCount } from '@/components/OrdersView';
 import TradingView, { filterTrading } from '@/components/TradingView';
 import ExpensesView, { filterExpenses } from '@/components/ExpensesView';
 import CourierView, { filterCourier } from '@/components/CourierView';
+import OrderPanel from '@/components/OrderPanel';
+import TradePanel from '@/components/TradePanel';
+import ExpensePanel from '@/components/ExpensePanel';
+import CourierPanel from '@/components/CourierPanel';
 
 export default function Home() {
   const [user, setUser] = useState(undefined); // undefined = still checking
   const [view, setView] = useState('orders');
   const [search, setSearch] = useState('');
   const [data, setData] = useState({ orders: [], trading: [], expenses: [], courier: [] });
+  const [savedRate, setSavedRate] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [panel, setPanel] = useState(null); // { type, row }
+  const [toast, setToast] = useState(null);
 
   // Who is signed in? The Firebase account decides the role, never the browser.
   useEffect(() => {
@@ -35,10 +44,11 @@ export default function Home() {
     setLoading(true);
     setError('');
     try {
-      const [orders, trading, expenses, courier] = await Promise.all([
-        fetchOrders(), fetchTrading(), fetchExpenses(), fetchCourier()
+      const [orders, trading, expenses, courier, rate] = await Promise.all([
+        fetchOrders(), fetchTrading(), fetchExpenses(), fetchCourier(), fetchGoldRateSetting().catch(() => null)
       ]);
       setData({ orders, trading, expenses, courier });
+      setSavedRate(rate);
     } catch (e) {
       console.error(e);
       setError('Could not load data. Check your internet connection and try Refresh.');
@@ -49,12 +59,20 @@ export default function Home() {
 
   useEffect(() => { if (user) load(); }, [user, load]);
 
+  const showToast = (message, type = 'success') => {
+    setToast({ message, type });
+    setTimeout(() => setToast(null), 3500);
+  };
+
   if (user === undefined) return <div className="p-10 text-center text-muted">Loading…</div>;
   if (!user) return <LoginScreen />;
 
-  // Gold rate = the rate saved on any unsold order, otherwise the default.
+  const canEdit = user.role === 'staff' || user.role === 'seller';
+  const isStaff = user.role === 'staff';
+
+  // Gold rate = rate saved on any unsold order, else the saved setting, else the default.
   const withRate = data.orders.find((r) => statusOf(r, DK.paymentStatus) === 'Not Sold' && parseFloat(r['Gold Rate']) > 0);
-  const goldRate = withRate ? parseFloat(withRate['Gold Rate']) : APP_CONFIG.defaultGoldRate;
+  const goldRate = withRate ? parseFloat(withRate['Gold Rate']) : savedRate || APP_CONFIG.defaultGoldRate;
 
   const counts = {
     orders: filterCount(data.orders, search),
@@ -62,6 +80,22 @@ export default function Home() {
     expenses: filterExpenses(data.expenses, search).length,
     courier: filterCourier(data.courier, search).length
   };
+
+  const open = (type) => (row = null) => canEdit && setPanel({ type, row });
+  const close = () => setPanel(null);
+  const saved = (message) => { close(); showToast(message); load(); };
+
+  async function updateRate(rate) {
+    try {
+      const unsold = data.orders.filter((r) => statusOf(r, DK.paymentStatus) === 'Not Sold');
+      await saveGoldRate(rate, unsold, goldPatch);
+      showToast(`Gold rate ₹${rate.toLocaleString('en-IN')} applied to ${unsold.length} order(s)`);
+      await load();
+    } catch (e) {
+      console.error(e);
+      showToast('Could not update the gold rate. Please try again.', 'error');
+    }
+  }
 
   return (
     <div className="min-h-screen bg-surface-1">
@@ -73,14 +107,44 @@ export default function Home() {
         onSignOut={() => signOut(auth)}
         who={user.label}
         goldRate={goldRate}
+        canEdit={canEdit}
+        onNew={() => open(view)()}
       />
       <main className="mx-auto max-w-[1600px] p-4">
         {error && <div className="mb-3 rounded-lg bg-danger-soft p-3 text-sm text-danger">{error}</div>}
-        {view === 'orders' && <OrdersView rows={data.orders} loading={loading} q={search} goldRate={goldRate} />}
-        {view === 'trading' && <TradingView rows={data.trading} loading={loading} q={search} />}
-        {view === 'expenses' && <ExpensesView rows={data.expenses} loading={loading} q={search} />}
-        {view === 'courier' && <CourierView rows={data.courier} loading={loading} q={search} />}
+        {view === 'orders' && (
+          <OrdersView rows={data.orders} loading={loading} q={search} goldRate={goldRate}
+            canEdit={canEdit} onEdit={open('orders')} onUpdateRate={updateRate} />
+        )}
+        {view === 'trading' && <TradingView rows={data.trading} loading={loading} q={search} onEdit={open('trading')} />}
+        {view === 'expenses' && <ExpensesView rows={data.expenses} loading={loading} q={search} onEdit={open('expenses')} />}
+        {view === 'courier' && <CourierView rows={data.courier} loading={loading} q={search} onEdit={open('courier')} />}
       </main>
+
+      {panel?.type === 'orders' && (
+        <OrderPanel row={panel.row} orders={data.orders} trading={data.trading} goldRate={goldRate}
+          canDelete={isStaff} onClose={close} onSaved={saved} />
+      )}
+      {panel?.type === 'trading' && (
+        <TradePanel row={panel.row} orders={data.orders} trading={data.trading}
+          canDelete={canEdit} onClose={close} onSaved={saved} />
+      )}
+      {panel?.type === 'expenses' && (
+        <ExpensePanel row={panel.row} expenses={data.expenses} canDelete={isStaff} onClose={close} onSaved={saved} />
+      )}
+      {panel?.type === 'courier' && (
+        <CourierPanel row={panel.row} courier={data.courier} canDelete={isStaff} onClose={close} onSaved={saved} />
+      )}
+
+      {toast && (
+        <div
+          className={`fixed bottom-4 left-1/2 z-[60] -translate-x-1/2 rounded-lg px-4 py-2 text-sm text-white shadow-lg ${
+            toast.type === 'error' ? 'bg-danger' : 'bg-ink'
+          }`}
+        >
+          {toast.message}
+        </div>
+      )}
     </div>
   );
 }

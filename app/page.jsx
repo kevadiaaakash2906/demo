@@ -8,6 +8,7 @@ import {
 } from '@/lib/data';
 import { APP_CONFIG, DK } from '@/lib/keys';
 import { goldPatch, statusOf } from '@/lib/format';
+import { kpisFor } from '@/lib/stats';
 import LoginScreen from '@/components/LoginScreen';
 import Topbar from '@/components/Topbar';
 import OrdersView, { filterCount } from '@/components/OrdersView';
@@ -18,6 +19,8 @@ import OrderPanel from '@/components/OrderPanel';
 import TradePanel from '@/components/TradePanel';
 import ExpensePanel from '@/components/ExpensePanel';
 import CourierPanel from '@/components/CourierPanel';
+import SettingsPanel from '@/components/SettingsPanel';
+import KpiGrid from '@/components/KpiGrid';
 
 export default function Home() {
   const [user, setUser] = useState(undefined); // undefined = still checking
@@ -89,11 +92,14 @@ export default function Home() {
     try {
       const unsold = data.orders.filter((r) => statusOf(r, DK.paymentStatus) === 'Not Sold');
       await saveGoldRate(rate, unsold, goldPatch);
+      close();
       showToast(`Gold rate ₹${rate.toLocaleString('en-IN')} applied to ${unsold.length} order(s)`);
-      await load();
+      load();
+      return true;
     } catch (e) {
       console.error(e);
       showToast('Could not update the gold rate. Please try again.', 'error');
+      return false;
     }
   }
 
@@ -103,23 +109,35 @@ export default function Home() {
         view={view} onView={setView}
         search={search} onSearch={setSearch}
         count={counts[view]}
+        loading={loading}
         onRefresh={load}
+        onSettings={() => setPanel({ type: 'settings' })}
         onSignOut={() => signOut(auth)}
         who={user.label}
         goldRate={goldRate}
         canEdit={canEdit}
         onNew={() => open(view)()}
       />
-      <main className="mx-auto max-w-[1600px] p-4">
+      <main className="mx-auto max-w-[1600px] p-4 pb-24 md:pb-6">
         {error && <div className="mb-3 rounded-lg bg-danger-soft p-3 text-sm text-danger">{error}</div>}
-        {view === 'orders' && (
-          <OrdersView rows={data.orders} loading={loading} q={search} goldRate={goldRate}
-            canEdit={canEdit} onEdit={open('orders')} onUpdateRate={updateRate} />
-        )}
-        {view === 'trading' && <TradingView rows={data.trading} loading={loading} q={search} onEdit={open('trading')} />}
-        {view === 'expenses' && <ExpensesView rows={data.expenses} loading={loading} q={search} onEdit={open('expenses')} />}
-        {view === 'courier' && <CourierView rows={data.courier} loading={loading} q={search} onEdit={open('courier')} />}
+        <div key={view} className="animate-fade-up">
+          <KpiGrid items={kpisFor(view, data, goldRate)} loading={loading && !data.orders.length} />
+          {view === 'orders' && <OrdersView rows={data.orders} loading={loading} q={search} goldRate={goldRate} onEdit={open('orders')} />}
+          {view === 'trading' && <TradingView rows={data.trading} loading={loading} q={search} onEdit={open('trading')} />}
+          {view === 'expenses' && <ExpensesView rows={data.expenses} loading={loading} q={search} onEdit={open('expenses')} />}
+          {view === 'courier' && <CourierView rows={data.courier} loading={loading} q={search} onEdit={open('courier')} />}
+        </div>
       </main>
+
+      {canEdit && !panel && (
+        <button
+          onClick={() => open(view)()}
+          className="fixed bottom-5 right-5 z-30 flex h-14 w-14 animate-pop items-center justify-center rounded-full bg-primary text-3xl text-white shadow-xl transition-transform active:scale-90 md:hidden"
+          aria-label="Add new"
+        >
+          +
+        </button>
+      )}
 
       {panel?.type === 'orders' && (
         <OrderPanel row={panel.row} orders={data.orders} trading={data.trading} goldRate={goldRate}
@@ -136,13 +154,26 @@ export default function Home() {
         <CourierPanel row={panel.row} courier={data.courier} canDelete={isStaff} onClose={close} onSaved={saved} />
       )}
 
+      {panel?.type === 'settings' && (
+        <SettingsPanel
+          goldRate={goldRate}
+          unsoldCount={data.orders.filter((r) => statusOf(r, DK.paymentStatus) === 'Not Sold').length}
+          who={user.label}
+          role={user.role}
+          onSave={updateRate}
+          onClose={close}
+        />
+      )}
+
       {toast && (
-        <div
-          className={`fixed bottom-4 left-1/2 z-[60] -translate-x-1/2 rounded-lg px-4 py-2 text-sm text-white shadow-lg ${
-            toast.type === 'error' ? 'bg-danger' : 'bg-ink'
-          }`}
-        >
-          {toast.message}
+        <div className="pointer-events-none fixed inset-x-0 bottom-4 z-[60] flex justify-center px-4">
+          <div
+            className={`animate-fade-up rounded-lg px-4 py-2 text-sm text-white shadow-lg ${
+              toast.type === 'error' ? 'bg-danger' : 'bg-ink'
+            }`}
+          >
+            {toast.message}
+          </div>
         </div>
       )}
     </div>

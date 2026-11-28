@@ -21,3 +21,16 @@
   .chip { @apply inline-flex items-center gap-1 rounded-full bg-primary-soft px-3 py-1 text-xs text-primary-dark; }
   .row-calc { @apply flex items-center justify-between py-1 text-sm; }
 }
+
+/* Hide the scrollbar on the swipeable tab row */
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+
+/* People who prefer less motion get no animations */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

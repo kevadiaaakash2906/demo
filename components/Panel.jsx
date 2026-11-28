@@ -1,7 +1,7 @@
 'use client';
 import { useEffect } from 'react';
 
-// Slide-in side panel used by every add/edit form.
+// Add/edit form container: a bottom sheet on phones, a side panel on larger screens.
 export default function Panel({ title, onClose, children, footer, badge }) {
   useEffect(() => {
     const onKey = (e) => e.key === 'Escape' && onClose();
@@ -15,8 +15,12 @@ export default function Panel({ title, onClose, children, footer, badge }) {
 
   return (
     <div className="fixed inset-0 z-50">
-      <div className="absolute inset-0 bg-black/40" onClick={onClose} />
-      <aside className="absolute right-0 top-0 flex h-full w-full max-w-md flex-col bg-surface shadow-2xl">
+      <div className="absolute inset-0 animate-fade-in bg-black/40" onClick={onClose} />
+      <aside
+        className="absolute inset-x-0 bottom-0 flex h-[92%] animate-slide-up flex-col rounded-t-2xl bg-surface shadow-2xl
+                   sm:inset-x-auto sm:inset-y-0 sm:right-0 sm:h-full sm:w-full sm:max-w-md sm:animate-slide-right sm:rounded-none"
+      >
+        <div className="mx-auto mt-2 h-1 w-10 rounded-full bg-line sm:hidden" />
         <div className="flex items-center justify-between border-b border-line-soft px-5 py-3">
           <div className="flex items-center gap-2">
             <h2 className="text-lg font-medium">{title}</h2>
@@ -25,7 +29,7 @@ export default function Panel({ title, onClose, children, footer, badge }) {
           <button onClick={onClose} className="text-2xl leading-none text-muted" aria-label="Close">×</button>
         </div>
         <div className="flex-1 overflow-y-auto px-5 py-4">{children}</div>
-        <div className="flex items-center gap-2 border-t border-line-soft px-5 py-3">{footer}</div>
+        <div className="flex items-center gap-2 border-t border-line-soft px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">{footer}</div>
       </aside>
     </div>
   );
@@ -38,7 +42,7 @@ export function Tabs({ tabs, active, onChange }) {
         <button
           key={t.id}
           onClick={() => onChange(t.id)}
-          className={`px-4 py-2 text-sm font-medium ${
+          className={`px-4 py-2 text-sm font-medium transition-colors ${
             active === t.id ? 'border-b-2 border-primary text-primary' : 'text-muted'
           }`}
         >

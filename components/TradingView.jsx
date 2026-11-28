@@ -16,15 +16,15 @@ export const filterTrading = (rows, q) => {
 export default function TradingView({ rows, loading, q, onEdit }) {
   const filtered = useMemo(() => filterTrading(rows, q), [rows, q]);
   const columns = [
-    { key: 'sr', label: 'Sr.', num: true, render: (r) => r[TK.sr] },
+    { key: 'sr', label: 'Sr.', num: true, card: false, render: (r) => r[TK.sr] },
     { key: 'date', label: 'Date', render: (r) => fmtDate(r[TK.date]) },
-    { key: 'item', label: 'Item', render: (r) => <strong><Highlight text={r[TK.item]} q={q} /></strong> },
+    { key: 'item', label: 'Item', card: false, render: (r) => <strong><Highlight text={r[TK.item]} q={q} /></strong> },
     { key: 'vendor', label: 'Vendor', render: (r) => <Highlight text={r[TK.vendor]} q={q} /> },
     { key: 'purchase', label: 'Purchase $', num: true, render: (r) => '$' + fmtMoney(parseFloat(r[TK.purchasePrice]) || 0) },
     { key: 'memo', label: 'Memo No.', render: (r) => <Highlight text={r[TK.memoNo]} q={q} /> },
     { key: 'sale', label: 'Sale $', num: true, render: (r) => (parseFloat(r[TK.salePrice]) ? '$' + fmtMoney(r[TK.salePrice]) : '') },
     { key: 'sold', label: 'Sold To', render: (r) => <Highlight text={r[TK.soldTo]} q={q} /> },
-    { key: 'status', label: 'Status', render: (r) => <StatusBadge status={statusOf(r, TK.paymentStatus)} /> },
+    { key: 'status', label: 'Status', card: false, render: (r) => <StatusBadge status={statusOf(r, TK.paymentStatus)} /> },
     {
       key: 'pl', label: 'P/L', num: true,
       render: (r) => {
@@ -35,5 +35,11 @@ export default function TradingView({ rows, loading, q, onEdit }) {
       }
     }
   ];
-  return <DataTable rows={filtered} columns={columns} loading={loading} emptyText={q ? `No trades match “${q}”` : 'No trades found'} resetKey={q} onRowClick={onEdit} />;
+  const card = {
+    title: (r) => r[TK.item] || '—',
+    subtitle: (r) => `#${r[TK.sr]} · ${r[TK.vendor] || ''} · ${fmtDate(r[TK.date])}`,
+    amount: (r) => (parseFloat(r[TK.salePrice]) ? '$' + fmtMoney(r[TK.salePrice]) : '$' + fmtMoney(parseFloat(r[TK.purchasePrice]) || 0)),
+    badge: (r) => <StatusBadge status={statusOf(r, TK.paymentStatus)} />
+  };
+  return <DataTable card={card} rows={filtered} columns={columns} loading={loading} emptyText={q ? `No trades match “${q}”` : 'No trades found'} resetKey={q} onRowClick={onEdit} />;
 }

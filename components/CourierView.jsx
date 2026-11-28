@@ -13,10 +13,16 @@ export const filterCourier = (rows, q) => {
 export default function CourierView({ rows, loading, q, onEdit }) {
   const filtered = useMemo(() => filterCourier(rows, q), [rows, q]);
   const columns = [
-    { key: 'sr', label: 'Sr.', num: true, render: (r) => r[CK.sr] },
+    { key: 'sr', label: 'Sr.', num: true, card: false, render: (r) => r[CK.sr] },
     { key: 'date', label: 'Date', render: (r) => fmtDate(r[CK.date]) },
     { key: 'trk', label: 'Tracking No.', render: (r) => <Highlight text={r[CK.tracking]} q={q} /> },
-    { key: 'amt', label: 'Amount', num: true, render: (r) => '₹' + fmtMoney(r[CK.amount]) }
+    { key: 'amt', label: 'Amount', num: true, card: false, render: (r) => '₹' + fmtMoney(r[CK.amount]) }
   ];
-  return <DataTable rows={filtered} columns={columns} loading={loading} emptyText="No courier charges found" resetKey={q} onRowClick={onEdit} />;
+  const card = {
+    title: (r) => r[CK.tracking] || 'No tracking number',
+    subtitle: (r) => `#${r[CK.sr]} · ${fmtDate(r[CK.date])}`,
+    amount: (r) => '₹' + fmtMoney(r[CK.amount]),
+    badge: () => null
+  };
+  return <DataTable card={card} rows={filtered} columns={columns} loading={loading} emptyText="No courier charges found" resetKey={q} onRowClick={onEdit} />;
 }

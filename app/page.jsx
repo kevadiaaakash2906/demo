@@ -1,5 +1,5 @@
 'use client';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { onAuthStateChanged, signOut } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { accountByEmail } from '@/lib/company';
@@ -9,6 +9,7 @@ import {
 import { APP_CONFIG, DK, applySettings } from '@/lib/keys';
 import { goldPatch, statusOf } from '@/lib/format';
 import { kpisFor } from '@/lib/stats';
+import { setSheetNotifier } from '@/lib/sheet';
 import LoginScreen from '@/components/LoginScreen';
 import Topbar from '@/components/Topbar';
 import OrdersView, { filterCount } from '@/components/OrdersView';
@@ -32,6 +33,20 @@ export default function Home() {
   const [error, setError] = useState('');
   const [panel, setPanel] = useState(null); // { type, row }
   const [toast, setToast] = useState(null);
+  const showToastRef = useRef(() => {});
+
+  // "Synced to Google Sheet" messages (shown at most once every few seconds; failures always shown).
+  const lastSyncToast = useRef(0);
+  useEffect(() => {
+    setSheetNotifier((ok) => {
+      const now = Date.now();
+      if (!ok) return showToastRef.current('Sheet sync failed', 'error');
+      if (now - lastSyncToast.current > 4000) {
+        lastSyncToast.current = now;
+        showToastRef.current('Synced to Google Sheet');
+      }
+    });
+  }, []);
 
   // Who is signed in? The Firebase account decides the role, never the browser.
   useEffect(() => {
@@ -67,6 +82,7 @@ export default function Home() {
     setToast({ message, type });
     setTimeout(() => setToast(null), 3500);
   };
+  showToastRef.current = showToast;
 
   if (user === undefined) return <div className="p-10 text-center text-muted">Loading…</div>;
   if (!user) return <LoginScreen />;

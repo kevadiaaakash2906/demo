@@ -3,6 +3,7 @@
 @tailwind utilities;
 
 @layer base {
+  :root, html { color-scheme: light; }
   body { @apply bg-surface text-[#202124] antialiased; }
   th { @apply text-left; }
 }

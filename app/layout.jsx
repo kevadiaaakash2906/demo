@@ -1,7 +1,8 @@
 import './globals.css';
 
 export const metadata = { title: 'VINÉRE Ledger' };
-export const viewport = { width: 'device-width', initialScale: 1, themeColor: '#1E1B18' };
+// colorScheme 'light' tells phones not to auto-darken the page when the phone is in dark mode.
+export const viewport = { width: 'device-width', initialScale: 1, themeColor: '#FFFFFF', colorScheme: 'light' };
 
 export default function RootLayout({ children }) {
   return (

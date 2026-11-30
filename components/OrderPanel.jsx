@@ -126,7 +126,7 @@ export default function OrderPanel({ row, orders, trading, goldRate, canDelete, 
             const patch = {};
             if (data[DK.jewelryType] && o[DK.jewelryType] !== data[DK.jewelryType]) patch[DK.jewelryType] = data[DK.jewelryType];
             if (data[DK.diamondShape] && o[DK.diamondShape] !== data[DK.diamondShape]) patch[DK.diamondShape] = data[DK.diamondShape];
-            if (Object.keys(patch).length) await updateRecord('orders', o._id, patch);
+            if (Object.keys(patch).length) await updateRecord('orders', o._id, patch, o);
           }
         }
         onSaved(`Order #${row[DK.sr]} updated`);

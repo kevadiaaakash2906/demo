@@ -121,7 +121,7 @@ export default function Home() {
       <main className="mx-auto max-w-[1600px] p-4 pb-24 md:pb-6">
         {error && <div className="mb-3 rounded-lg bg-danger-soft p-3 text-sm text-danger">{error}</div>}
         <div key={view} className="animate-fade-up">
-          <KpiGrid items={kpisFor(view, data, goldRate)} loading={loading && !data.orders.length} />
+          <KpiGrid kpis={kpisFor(view, data, goldRate)} loading={loading && !data.orders.length} />
           {view === 'orders' && <OrdersView rows={data.orders} loading={loading} q={search} goldRate={goldRate} onEdit={open('orders')} />}
           {view === 'trading' && <TradingView rows={data.trading} loading={loading} q={search} onEdit={open('trading')} />}
           {view === 'expenses' && <ExpensesView rows={data.expenses} loading={loading} q={search} onEdit={open('expenses')} />}

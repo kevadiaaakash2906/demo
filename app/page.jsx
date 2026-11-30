@@ -4,9 +4,9 @@ import { onAuthStateChanged, signOut } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { accountByEmail } from '@/lib/company';
 import {
-  fetchOrders, fetchTrading, fetchExpenses, fetchCourier, fetchGoldRateSetting, saveGoldRate
+  fetchOrders, fetchTrading, fetchExpenses, fetchCourier, fetchSettings, saveSettings, saveGoldRate
 } from '@/lib/data';
-import { APP_CONFIG, DK } from '@/lib/keys';
+import { APP_CONFIG, DK, applySettings } from '@/lib/keys';
 import { goldPatch, statusOf } from '@/lib/format';
 import { kpisFor } from '@/lib/stats';
 import LoginScreen from '@/components/LoginScreen';
@@ -27,7 +27,7 @@ export default function Home() {
   const [view, setView] = useState('orders');
   const [search, setSearch] = useState('');
   const [data, setData] = useState({ orders: [], trading: [], expenses: [], courier: [] });
-  const [savedRate, setSavedRate] = useState(null);
+  const [settings, setSettings] = useState({});
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [panel, setPanel] = useState(null); // { type, row }
@@ -47,11 +47,12 @@ export default function Home() {
     setLoading(true);
     setError('');
     try {
-      const [orders, trading, expenses, courier, rate] = await Promise.all([
-        fetchOrders(), fetchTrading(), fetchExpenses(), fetchCourier(), fetchGoldRateSetting().catch(() => null)
+      const [orders, trading, expenses, courier, shared] = await Promise.all([
+        fetchOrders(), fetchTrading(), fetchExpenses(), fetchCourier(), fetchSettings().catch(() => ({}))
       ]);
       setData({ orders, trading, expenses, courier });
-      setSavedRate(rate);
+      applySettings(shared);
+      setSettings(shared);
     } catch (e) {
       console.error(e);
       setError('Could not load data. Check your internet connection and try Refresh.');
@@ -75,7 +76,7 @@ export default function Home() {
 
   // Gold rate = rate saved on any unsold order, else the saved setting, else the default.
   const withRate = data.orders.find((r) => statusOf(r, DK.paymentStatus) === 'Not Sold' && parseFloat(r['Gold Rate']) > 0);
-  const goldRate = withRate ? parseFloat(withRate['Gold Rate']) : savedRate || APP_CONFIG.defaultGoldRate;
+  const goldRate = withRate ? parseFloat(withRate['Gold Rate']) : settings.goldRate || APP_CONFIG.defaultGoldRate;
 
   const counts = {
     orders: filterCount(data.orders, search),
@@ -88,17 +89,28 @@ export default function Home() {
   const close = () => setPanel(null);
   const saved = (message) => { close(); showToast(message); load(); };
 
-  async function updateRate(rate) {
+  // Saves everything changed in Settings. Returns true when it worked.
+  async function saveAllSettings({ rate, usdRate, multiplier, labor }) {
     try {
-      const unsold = data.orders.filter((r) => statusOf(r, DK.paymentStatus) === 'Not Sold');
-      await saveGoldRate(rate, unsold, goldPatch);
+      const pricingChanged =
+        usdRate !== APP_CONFIG.usdRate || multiplier !== APP_CONFIG.defaultMultiplier || labor !== APP_CONFIG.defaultLabor;
+      if (pricingChanged) {
+        await saveSettings({ usdRate, defaultMultiplier: multiplier, defaultLabor: labor });
+        applySettings({ usdRate, defaultMultiplier: multiplier, defaultLabor: labor });
+      }
+      let message = 'Settings saved';
+      if (rate !== goldRate) {
+        const unsold = data.orders.filter((r) => statusOf(r, DK.paymentStatus) === 'Not Sold');
+        await saveGoldRate(rate, unsold, goldPatch);
+        message = `Gold rate ₹${rate.toLocaleString('en-IN')} applied to ${unsold.length} order(s)`;
+      }
       close();
-      showToast(`Gold rate ₹${rate.toLocaleString('en-IN')} applied to ${unsold.length} order(s)`);
+      showToast(message);
       load();
       return true;
     } catch (e) {
       console.error(e);
-      showToast('Could not update the gold rate. Please try again.', 'error');
+      showToast('Could not save settings. Please try again.', 'error');
       return false;
     }
   }
@@ -157,10 +169,13 @@ export default function Home() {
       {panel?.type === 'settings' && (
         <SettingsPanel
           goldRate={goldRate}
+          usdRate={APP_CONFIG.usdRate}
+          multiplier={APP_CONFIG.defaultMultiplier}
+          labor={APP_CONFIG.defaultLabor}
           unsoldCount={data.orders.filter((r) => statusOf(r, DK.paymentStatus) === 'Not Sold').length}
           who={user.label}
           role={user.role}
-          onSave={updateRate}
+          onSave={saveAllSettings}
           onClose={close}
         />
       )}
